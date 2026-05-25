@@ -10,6 +10,7 @@ seed = random.randint(0, 999999)
 print(f"Seed: {seed}")
 random.seed(seed)
 
+# words = ['apple', 'tomato', 'ocean', 'typewriter', 'sunset', 'to', 'key', 'eight', 'night', 'tent']
 words = ['apple', 'tomato', 'ocean', 'typewriter', 'sunset', 'to', 'key', 'eight', 'night', 'tent']
 
 def prompt_llm(prompt: str) -> str:
