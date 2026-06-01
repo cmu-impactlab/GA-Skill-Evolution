@@ -11,12 +11,22 @@ print(f"Seed: {seed}")
 random.seed(seed)
 
 def prompt_llm(prompt: str) -> str:
-    response = requests.post('http://localhost:11434/api/chat', json={
-        "model": "gemma3:4b",
+    response = requests.post("https://api.groq.com/openai/v1/chat/completions",
+    headers={
+        "Content-Type": "application/json",
+        "Authorization": f"Bearer {os.environ['GROQ_API_KEY']}",
+    },
+    json={
         "messages": [{"role": "user", "content": prompt}],
-        "stream": False
+        "model": "llama-3.1-8b-instant",
+        "temperature": 1,
+        "max_completion_tokens": 400,
+        "top_p": 1,
+        "stream": False,
+        "stop": None,
     })
-    return response.json()["message"]["content"]
+
+    return response.json()["choices"][0]["message"]["content"]
 
 def create_individual() -> individual:
     individual = []
