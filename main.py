@@ -1,6 +1,5 @@
 import requests
 import random
-import string
 from dotenv import load_dotenv
 import os
 from pathlib import Path
