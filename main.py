@@ -1,4 +1,3 @@
-import requests
 import random
 import string
 
@@ -10,16 +9,7 @@ seed = random.randint(0, 999999)
 print(f"Seed: {seed}")
 random.seed(seed)
 
-# words = ['apple', 'tomato', 'ocean', 'typewriter', 'sunset', 'to', 'key', 'eight', 'night', 'tent']
 words = ['apple', 'tomato', 'ocean', 'typewriter', 'sunset', 'to', 'key', 'eight', 'night', 'tent']
-
-def prompt_llm(prompt: str) -> str:
-    response = requests.post('http://localhost:11434/api/chat', json={
-        "model": "gemma3:4b",
-        "messages": [{"role": "user", "content": prompt}],
-        "stream": False
-    })
-    return response.json()["message"]["content"]
 
 def create_individual() -> individual:
     individual = []
