@@ -1,6 +1,9 @@
 import requests
 import random
 import string
+from dotenv import load_dotenv
+import os
+from pathlib import Path
 
 type skill = str
 type individual = list[skill]
@@ -9,6 +12,15 @@ type population = list[individual]
 seed = random.randint(0, 999999)
 print(f"Seed: {seed}")
 random.seed(seed)
+
+load_dotenv()
+
+skills_dir = Path("skills")
+
+skills = [
+    skill_file.read_text(encoding="utf-8")
+    for skill_file in skills_dir.rglob("SKILL.md")
+]
 
 def prompt_llm(prompt: str) -> str:
     response = requests.post("https://api.groq.com/openai/v1/chat/completions",
@@ -30,8 +42,8 @@ def prompt_llm(prompt: str) -> str:
 
 def create_individual() -> individual:
     individual = []
-    for i in range(2): # 2 SKILL.md files for every individual
-        skill = ' '.join(random.sample(words, 5))
+    for skillmd in skills:
+        skill = prompt_llm(f'Create a variant of this skill:\n\n{skillmd}')
         individual.append(skill)
     return individual
 
@@ -42,36 +54,25 @@ def generate_population(n: int) -> population:
     return population
 
 def fitness(x: individual) -> int:
-    x = x.copy()
     fitness = 0
-    while x != []:
-        skill = x.pop() # pop a SKILL.md file content
-        fitness += skill.count('to')
+    for skill in x:
+        fitness += int(prompt_llm(f'On a scale from 0-9, how good is this skill (reply only with a single score number):\n\n{skill}'))
     return fitness
 
-def single_point_crossover(x1: individual, x2: individual) -> tuple[individual, individual]:
-    x1 = x1.copy()
-    x2 = x2.copy()
+def crossover(x1: individual, x2: individual) -> tuple[individual, individual]:
     y1 = []
     y2 = []
-    while x1 != []:
-        x1_skill = x1.pop(random.randint(0, len(x1) - 1)).split(' ')
-        x2_skill = x2.pop(random.randint(0, len(x2) - 1)).split(' ')
-        cut_point = random.randint(0, len(x1_skill))
-        y1_skill = x1_skill[:cut_point] + x2_skill[cut_point:]
-        y2_skill = x1_skill[cut_point:] + x2_skill[:cut_point]
+    for x1_skill, x2_skill in zip(x1, x2):
+        y1_skill = prompt_llm(f'Merge the following two skills, with a tendency toward the first skill:\n\nFirst skill: {x1_skill}\n\nSecond skill: {x2_skill}')
+        y2_skill = prompt_llm(f'Merge the following two skills, with a tendency toward the second skill:\n\nFirst skill: {x1_skill}\n\nSecond skill: {x2_skill}')
         y1.append(' '.join(y1_skill))
         y2.append(' '.join(y2_skill))
     return (y1, y2)
 
 def mutation(x: individual, rate: float) -> individual:
-    x = x.copy()
     y = []
-    while x != []:
-        x_skill = x.pop()
-        y_skill = ''
-        for c in x_skill:
-            y_skill += c if random.random() > rate or c == ' ' else random.choice(string.ascii_lowercase)
+    for x_skill in x:
+        y_skill = x_skill if random.random() > rate else prompt_llm(f'Replace existing ideas in this skill with novel ideas:\n\n{x_skill}')
         y.append(y_skill)
     return y
 
@@ -91,12 +92,13 @@ def run_evolution(population_size: int, generation_limit: int, tournament_size: 
         while len(new_population) < population_size:
             parent1 = tournament_selection(population, tournament_size)
             parent2 = tournament_selection(population, tournament_size)
-            child1, child2 = single_point_crossover(parent1, parent2)
+            child1, child2 = crossover(parent1, parent2)
             child1 = mutation(child1, mutation_rate)
             child2 = mutation(child2, mutation_rate)
             new_population.extend([child1, child2])
         population = new_population
         print('')
+        input('Press Enter to continue...')
 
 run_evolution(
     population_size=4,
