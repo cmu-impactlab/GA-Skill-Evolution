@@ -1,3 +1,8 @@
-__pycache__
+__pycache__/
 .env
 .venv
+*.egg-info/
+dist/
+build/
+ga_output_*/
+.pytest_cache/
